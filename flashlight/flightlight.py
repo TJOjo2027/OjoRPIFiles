@@ -20,7 +20,7 @@ try:
         prev_input_level = current_input_level
         time.sleep(0.01)
 except KeyboardInterrupt:
-    print("Keyboard interrupt detected. Exiting...")
+    print("Got Keyboard Interrupt. Cleaning up and exiting")
     GPIO.output(LED_0_PIN, GPIO.LOW)
     GPIO.cleanup()
     sys.exit()
