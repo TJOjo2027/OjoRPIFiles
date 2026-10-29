@@ -1,5 +1,4 @@
 import RPi.GPIO as GPIO
-import time
 import sys
 
 BUTTON_0_PIN = 16
