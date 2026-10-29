@@ -13,7 +13,7 @@ led_state = GPIO.LOW
 
 try:
     while True:
-        edge_detect = GPIO.wait_for_edge(BUTTON_0_PIN, GPIO_RISING, timeout=1000)
+        edge_detect = GPIO.wait_for_edge(BUTTON_0_PIN, GPIO.RISING, timeout=1000)
         if edge_detect is None:
             print('Timeout occurred')
         else:
