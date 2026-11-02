@@ -12,8 +12,10 @@ try:
         adc_value = adc_utils.read_adc()
         print('adc = ', adc_value)
         # TODO: Calculate and print voltage based on the ADC value
+        voltage = (adc_value) * (vref / 4095)  # Assuming a 12-bit ADC
+        print('Voltage = ', voltage, 'V')
         
         time.sleep(0.2)
 except KeyboardInterrupt:
     print('Closing SPI')
-    spidev.close()
+    adc_utils.cleanup()

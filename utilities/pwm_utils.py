@@ -31,4 +31,4 @@ class HW_PWM:
         time.sleep(0.5)
 
 def set_duty_cycle(self, duty_cycle_percent):
-# TODO: Complete this function
+    # TODO: Complete this function
