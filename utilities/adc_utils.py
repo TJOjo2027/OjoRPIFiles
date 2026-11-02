@@ -13,10 +13,10 @@ def initialize_adc():
 
 # make read_adc
 def read_adc():
-    mosi_data = [0x04, 0x00, 0x00]
+    mosi_data = [0x06, 0x00, 0x00]
     miso_data = spi.xfer(mosi_data.copy())
 
-    read_adc = (miso_data[1] & 0x0F) + miso_data[2]
+    read_adc = miso_data[2] + ((miso_data[1] & 0x0F) << 8)
     return read_adc
 
 # make cleanup function
