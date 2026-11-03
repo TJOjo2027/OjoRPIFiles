@@ -20,3 +20,9 @@ def read_adc():
 # make cleanup function
 def cleanup():
     spi.close()
+
+# conversion function to convert ADC value to voltage
+def adc_to_voltage(adc_value, vref=3.3):
+    # Assuming a 12-bit ADC
+    voltage = (adc_value / 4095) * vref
+    return voltage
