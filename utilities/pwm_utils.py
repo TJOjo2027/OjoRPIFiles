@@ -30,5 +30,16 @@ class HW_PWM:
         os.system(enable_cmd)
         time.sleep(0.5)
 
-def set_duty_cycle(self, duty_cycle_percent):
-    # TODO: Complete this function
+    def set_duty_cycle(self, duty_cycle_percent):
+        # TODO: Complete this function
+
+        # bounds catching
+        if (duty_cycle_percent < 0):
+            duty_cycle_percent = 0
+        elif (duty_cycle_percent > 100):
+            duty_cycle_percent = 100
+
+        # set the duty cycle
+        duty_cycle = self.period * (duty_cycle_percent / 100)
+        duty_cycle_cmd = "echo "  + str(int(duty_cycle)) + " > " + PWM_PATH + "/pwm0/duty_cycle"
+        os.system(duty_cycle_cmd)
