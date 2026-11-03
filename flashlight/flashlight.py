@@ -5,7 +5,7 @@ import sys
 BUTTON_0_PIN = 16
 LED_0_PIN = 18
 GPIO.setmode(GPIO.BOARD)
-GPIO.setup(BUTTON_0_PIN, GPIO.IZN)
+GPIO.setup(BUTTON_0_PIN, GPIO.IN)
 GPIO.setup(LED_0_PIN, GPIO.OUT)
 
 prev_input_level = GPIO.input(BUTTON_0_PIN)
