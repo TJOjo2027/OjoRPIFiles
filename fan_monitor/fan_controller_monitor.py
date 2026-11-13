@@ -30,10 +30,14 @@ previous_ts = 0.0
 global current_ts
 current_ts = 0.0
 
+# determines the sample, is 0.05 because im taking 20 samples
+# because I'm measuring every 1/2 rev
 global sample_rate
 sample_rate = 0.05
 
 global time_ts
+global time_offset
+time_offset = time.time_ns()
 time_ts = 0.0
 
 global next_sample_time
@@ -44,16 +48,23 @@ first_tacho_read = True
 
 def calculate_rpm():
     global previous_ts, current_ts
-    period_sec = (current_ts - previous_ts) * 1e-9  # time difference in seconds
+    period_sec = (current_ts - previous_ts) * 1e-9 * 2.0  # time difference in seconds for 1 rev
     rpm = 60.0 / period_sec  # convert to RPM
     return rpm
 
-
+def getCurrentTime():
+    global time_offset
+    return time.time_ns() - time_offset
+    
 def tachometer_rising_callback(pin):
     # This function will be called when a rising edge is detected on the tachometer pin
     
+    ###########################################################################################
+    # TO DO: use the sample variable in order to grab the rpm value at a certain point in time!
+    ###########################################################################################
+    
     global time_ts, previous_ts, current_ts, next_sample_time, first_tacho_read
-    time_ts = time.time_ns()
+    time_ts = getCurrentTime()
     # take note of time and see if a sample is needed
     if (time_ts >= next_sample_time):
         current_ts = time_ts
@@ -66,7 +77,7 @@ def tachometer_rising_callback(pin):
 
     if (first_tacho_read):
         # if this is the first tachometer reading, store the timestamp and return
-        previous_ts = time.time_ns()
+        previous_ts = getCurrentTime()
         first_tacho_read = False
         return
     
@@ -76,7 +87,7 @@ TACHO_PIN_22 = 22
 GPIO.setmode(GPIO.BOARD)
 GPIO.setup(TACHO_PIN_22, GPIO.IN)
 
-GPIO.add_event_detect(TACHO_PIN_22, GPIO.RISING, callback=tachometer_rising_callback, bouncetime=10)
+GPIO.add_event_detect(TACHO_PIN_22, GPIO.RISING, callback=tachometer_rising_callback)
 
 try:
     while True:
