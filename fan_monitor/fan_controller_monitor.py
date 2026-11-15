@@ -30,10 +30,10 @@ previous_ts = 0.0
 global current_ts
 current_ts = 0.0
 
-# determines the sample, is 0.05 because im taking 20 samples
-# because I'm measuring every 1/2 rev
+# determines the sample, is 0.1 because im taking 10 samples
+# because I'm measuring every 1 rev
 global sample_rate
-sample_rate = 0.05
+sample_rate = 0.1
 
 global time_ts
 global time_offset
@@ -46,40 +46,74 @@ next_sample_time = 0.0
 global first_tacho_read
 first_tacho_read = True
 
+global in_callback
+in_callback = False
+
+global hall_pass
+hall_pass = False
+
+global rpmFile
+rpmFile = open("rpm_value_file.txt", "w")
+
+global rpmList
+rpmList = []
+
 def calculate_rpm():
     global previous_ts, current_ts
-    period_sec = (current_ts - previous_ts) * 1e-9 * 2.0  # time difference in seconds for 1 rev
+    period_sec = (current_ts - previous_ts) * 1e-9  # time difference in seconds for 1 rev
     rpm = 60.0 / period_sec  # convert to RPM
     return rpm
 
 def getCurrentTime():
     global time_offset
     return time.time_ns() - time_offset
+
+def printRPMtoFile(avg_rpm):
+    global rpmFile
+    rpmFile.write(f"Fan is spinning at {avg_rpm} RPM\n")
+    rpmFile.flush()
     
 def tachometer_rising_callback(pin):
     # This function will be called when a rising edge is detected on the tachometer pin
     
-    ###########################################################################################
-    # TO DO: use the sample variable in order to grab the rpm value at a certain point in time!
-    ###########################################################################################
-    
-    global time_ts, previous_ts, current_ts, next_sample_time, first_tacho_read
-    time_ts = getCurrentTime()
-    # take note of time and see if a sample is needed
-    if (time_ts >= next_sample_time):
-        current_ts = time_ts
-        # if the current time is greater than or equal to the next sample time, calculate RPM
-        rpm = calculate_rpm()
-        print(f"Calculated RPM: {rpm}")
-        # set current to previous for the next reading
-        previous_ts = current_ts
-        next_sample_time = current_ts + (sample_rate * 1e9)  # convert sample_rate to nanoseconds
+    global time_ts, previous_ts, current_ts, next_sample_time, first_tacho_read, in_callback, hall_pass, rpmList
+
+    in_callback = True
 
     if (first_tacho_read):
-        # if this is the first tachometer reading, store the timestamp and return
-        previous_ts = getCurrentTime()
-        first_tacho_read = False
+            # if this is the first tachometer reading, store the timestamp and return
+            previous_ts = getCurrentTime()
+            first_tacho_read = False
+            return
+
+    # logic to measure every other rising edge
+    if (hall_pass == False):
+        hall_pass = True
         return
+
+    # set hall pass to false for next callback
+    if (hall_pass == True):
+        hall_pass = False
+    
+    time_ts = getCurrentTime()
+    # take note of time and see if a sample is needed
+    current_ts = getCurrentTime()
+
+    # if the current time is greater than or equal to the next sample time, calculate RPM
+    if (time_ts >= next_sample_time):
+        rpm = calculate_rpm()
+        # push the rpm to a list and then when the size get to 10, average and print to a file
+        rpmList.append(rpm)
+        # print to the file when the list grows to 10 samples
+        if (len(rpmList) >= 10):
+            average_rpm = sum(rpmList) / len(rpmList)
+            printRPMtoFile(average_rpm)
+            rpmList.clear()
+
+        next_sample_time = time_ts + (sample_rate * 1e9)  # convert sample_rate to nanoseconds
+    # set current to previous for the next reading
+    previous_ts = current_ts
+    in_callback = False
     
 set_fan_speed(0.0)
 
@@ -99,6 +133,12 @@ try:
             print('ERROR: Speed above 100.0')
         time.sleep(.01)
 except KeyboardInterrupt:
+    # allow the call back to finish to prevent seg fault
+    while (in_callback == True):
+        time.sleep(0.1)
+
+    # close the file
+    rpmFile.close()
     print('Got Keyboard Interrupt. Cleaning up and exiting')
     set_fan_speed(0.0)
     sys.exit()
