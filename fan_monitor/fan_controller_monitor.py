@@ -1,3 +1,4 @@
+# Importing libraries
 import time
 import sys
 import os
@@ -6,6 +7,51 @@ sys.path.insert(0, '../utilities')
 import pwm_utils
 pwm = pwm_utils.HW_PWM(25000)
 
+# time stamp variable 1
+global previous_ts
+previous_ts = 0.0
+
+# time stamp variable 2
+global current_ts
+current_ts = 0.0
+
+# determines the sample, is 0.1 because im taking 10 samples
+# because I'm measuring every 1 rev
+global sample_rate
+sample_rate = 0.1
+
+# system time variable (so that time_ts can start from 0 ns)
+global time_ts
+global time_offset
+time_offset = time.time_ns()
+time_ts = 0.0
+
+# sampling variable
+global next_sample_time
+next_sample_time = 0.0
+
+# boolean to determine the first tachometer rising edge
+global first_tacho_read
+first_tacho_read = True
+
+# boolean for callback to prevent seg fault
+global in_callback
+in_callback = False
+
+# boolean to check every other rising edge of the tachometer
+global hall_pass
+hall_pass = False
+
+# global file variable for opening the file that is being written to
+global rpmFile
+rpmFile = open("rpm_value_file.txt", "w")
+
+# gloabl list that holds the rpm values
+global rpmList
+rpmList = []
+
+# function for converting duty cycle to fan speed and setting the fan speed
+# based on the desired speed ( uses pwm_utils' set_duty_cycle() )
 def set_fan_speed(speed_percent):
     # Bound checking for speed_percent to be between 0 and 100
     if speed_percent < 0.0:
@@ -21,58 +67,25 @@ def set_fan_speed(speed_percent):
 
     pwm.set_duty_cycle(duty_cycle)
 
-
-# time stamp variable 1
-global previous_ts
-previous_ts = 0.0
-
-# time stamp variable 2
-global current_ts
-current_ts = 0.0
-
-# determines the sample, is 0.1 because im taking 10 samples
-# because I'm measuring every 1 rev
-global sample_rate
-sample_rate = 0.1
-
-global time_ts
-global time_offset
-time_offset = time.time_ns()
-time_ts = 0.0
-
-global next_sample_time
-next_sample_time = 0.0
-
-global first_tacho_read
-first_tacho_read = True
-
-global in_callback
-in_callback = False
-
-global hall_pass
-hall_pass = False
-
-global rpmFile
-rpmFile = open("rpm_value_file.txt", "w")
-
-global rpmList
-rpmList = []
-
+# function to calculate the RPM given the correct period of the tachometer signal
 def calculate_rpm():
     global previous_ts, current_ts
     period_sec = (current_ts - previous_ts) * 1e-9  # time difference in seconds for 1 rev
     rpm = 60.0 / period_sec  # convert to RPM
     return rpm
 
+# calcualtes the current time to use for timestamps
 def getCurrentTime():
     global time_offset
     return time.time_ns() - time_offset
 
+# function to print the average RPM values to the file
 def printRPMtoFile(avg_rpm):
     global rpmFile
     rpmFile.write(f"Fan is spinning at {avg_rpm} RPM\n")
     rpmFile.flush()
-    
+
+# interrupt callback function for the tachometer, assigns and manages current and previous time stamps
 def tachometer_rising_callback(pin):
     # This function will be called when a rising edge is detected on the tachometer pin
     
@@ -139,6 +152,7 @@ except KeyboardInterrupt:
 
     # close the file
     rpmFile.close()
+    
     print('Got Keyboard Interrupt. Cleaning up and exiting')
     set_fan_speed(0.0)
     sys.exit()
