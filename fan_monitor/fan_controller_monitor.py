@@ -126,16 +126,17 @@ GPIO.add_event_detect(TACHO_PIN_22, GPIO.RISING, callback=tachometer_rising_call
 try:
     while True:
         speed_value = float(input("Enter desired fan speed (0.0 to 100.0): "))
-        set_fan_speed(speed_value)
         if speed_value < 0.0:
             print('ERROR: Speed below 0.0')
-        if speed_value > 100.0:
+        elif speed_value > 100.0:
             print('ERROR: Speed above 100.0')
+        else:
+            set_fan_speed(speed_value)
         time.sleep(.01)
 except KeyboardInterrupt:
     # allow the call back to finish to prevent seg fault
     while (in_callback == True):
-        time.sleep(0.1)
+        pass
 
     # close the file
     rpmFile.close()
