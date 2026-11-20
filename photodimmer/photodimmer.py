@@ -6,6 +6,8 @@ import RPi.GPIO as GPIO
 import time
 import sys
 
+# for PWM cleanup
+PWM = None
 try:
     BUTTON_0_PIN = 16
     GPIO.setmode(GPIO.BOARD)
@@ -14,34 +16,41 @@ try:
 
     BUTTON_STATE = None
     # while the photoresistor is less than 2.8V and the button is unpressed, do nothing
-    print("Cover the photosensor and press the push button")
     while True:
-        BUTTON_STATE = GPIO.wait_for_edge(BUTTON_0_PIN, GPIO.RISING, timeout=1000, bouncetime=10)
-        voltage = adc.adc_to_voltage(adc.read_adc())
-        if (BUTTON_STATE == BUTTON_0_PIN and voltage >= 2.8):
-            break
-            
-    # when the specs are satified, confirm the voltage when the photosensor doesn't sense light
-    dark_voltage = adc.adc_to_voltage(adc.read_adc())
-    BUTTON_STATE = None
+        print("Cover the photosensor and press the push button")
+        while True:
+            BUTTON_STATE = GPIO.wait_for_edge(BUTTON_0_PIN, GPIO.RISING, timeout=1000, bouncetime=10)
+            voltage = adc.adc_to_voltage(adc.read_adc())
+            if (BUTTON_STATE == BUTTON_0_PIN):
+                break
+                
+        # when the specs are satified, confirm the voltage when the photosensor doesn't sense light
+        dark_voltage = adc.adc_to_voltage(adc.read_adc())
+        BUTTON_STATE = None
 
-    # allow for button debounce and for the user to remove their finger from the button
-    while True:
-        BUTTON_STATE = GPIO.wait_for_edge(BUTTON_0_PIN, GPIO.FALLING, timeout=1000, bouncetime=10)
-        if (BUTTON_STATE == BUTTON_0_PIN):
-            break
-        time.sleep(0.1)
+        # allow for button debounce and for the user to remove their finger from the button
+        while True:
+            BUTTON_STATE = GPIO.wait_for_edge(BUTTON_0_PIN, GPIO.FALLING, timeout=1000, bouncetime=10)
+            if (BUTTON_STATE == BUTTON_0_PIN):
+                break
+            time.sleep(0.1)
 
-    print("Shine a flashlight on the photosensor and press the push button")
-    # while the photoresistor is greater than 0.5V and the button is unpressed, do nothing
-    while True:
-        BUTTON_STATE = GPIO.wait_for_edge(BUTTON_0_PIN, GPIO.RISING, timeout=1000, bouncetime=10)
-        voltage = adc.adc_to_voltage(adc.read_adc())
-        if (BUTTON_STATE == BUTTON_0_PIN and voltage <= 0.5):
-            break
+        print("Shine a flashlight on the photosensor and press the push button")
+        # while the photoresistor is greater than 0.5V and the button is unpressed, do nothing
+        while True:
+            BUTTON_STATE = GPIO.wait_for_edge(BUTTON_0_PIN, GPIO.RISING, timeout=1000, bouncetime=10)
+            voltage = adc.adc_to_voltage(adc.read_adc())
+            if (BUTTON_STATE == BUTTON_0_PIN):
+                break
 
-    # when the specs are satified, confirm the voltage when light is shining on the photosensor
-    light_voltage = adc.adc_to_voltage(adc.read_adc())
+        # when the specs are satified, confirm the voltage when light is shining on the photosensor
+        light_voltage = adc.adc_to_voltage(adc.read_adc())
+
+        # advance past calibration if the voltage difference for the states is more than 1.0V
+        if (dark_voltage - light_voltage >= 1.00):
+            break
+        else:
+            print("Potentially Bad Reads, calibrate again!")
 
     print("Reference voltages have been recorded. The test is complete.")
 
@@ -77,7 +86,10 @@ try:
 
 except KeyboardInterrupt:
     print('Got Keyboard Interrupt. Cleaning up and exiting')
-    PWM.set_duty_cycle(0)
+
+    if PWM is not None:
+        PWM.set_duty_cycle(0)
+
     adc.cleanup()
     GPIO.cleanup()
     sys.exit()

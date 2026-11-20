@@ -13,7 +13,7 @@ led_state = GPIO.LOW
 try:
     while True:
         edge_detect = GPIO.wait_for_edge(BUTTON_0_PIN, GPIO.RISING, timeout=1000, bouncetime=10)
-        if edge_detect is BUTTON_0_PIN:
+        if edge_detect is not None:
             led_state = not led_state
             GPIO.output(LED_0_PIN, led_state)
 except KeyboardInterrupt:
