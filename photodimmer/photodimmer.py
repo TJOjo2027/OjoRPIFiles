@@ -11,7 +11,7 @@ PWM = None
 try:
     BUTTON_0_PIN = 16
     GPIO.setmode(GPIO.BOARD)
-    GPIO.setup(BUTTON_0_PIN, GPIO.IN, pull_up_down=GPIO.PUD_DOWN)
+    GPIO.setup(BUTTON_0_PIN, GPIO.IN, pull_up_down=GPIO.PUD_OFF)
     adc.initialize_adc()
 
     BUTTON_STATE = None
