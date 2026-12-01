@@ -9,7 +9,8 @@ adc_utils.initialize_adc()
 
 try:
     while True:
-        adc_value = adc_utils.read_adc()
+        channel = int(input("Enter ADC channel (0 or 1): "))
+        adc_value = adc_utils.read_adc(channel)
         print('adc = ', adc_value)
         # TODO: Calculate and print voltage based on the ADC value
         voltage = (adc_value) * (vref / 4095)  # Assuming a 12-bit ADC

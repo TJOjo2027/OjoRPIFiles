@@ -12,6 +12,7 @@ try:
     BUTTON_0_PIN = 16
     GPIO.setmode(GPIO.BOARD)
     GPIO.setup(BUTTON_0_PIN, GPIO.IN, pull_up_down=GPIO.PUD_OFF)
+    CHANNEL = 0
     adc.initialize_adc()
 
     BUTTON_STATE = None
@@ -20,12 +21,12 @@ try:
         print("Cover the photosensor and press the push button")
         while True:
             BUTTON_STATE = GPIO.wait_for_edge(BUTTON_0_PIN, GPIO.RISING, timeout=1000, bouncetime=10)
-            voltage = adc.adc_to_voltage(adc.read_adc())
+            voltage = adc.adc_to_voltage(adc.read_adc(CHANNEL))
             if (BUTTON_STATE == BUTTON_0_PIN):
                 break
                 
         # when the specs are satified, confirm the voltage when the photosensor doesn't sense light
-        dark_voltage = adc.adc_to_voltage(adc.read_adc())
+        dark_voltage = adc.adc_to_voltage(adc.read_adc(CHANNEL))
         BUTTON_STATE = None
 
         # allow for button debounce and for the user to remove their finger from the button
@@ -39,12 +40,12 @@ try:
         # while the photoresistor is greater than 0.5V and the button is unpressed, do nothing
         while True:
             BUTTON_STATE = GPIO.wait_for_edge(BUTTON_0_PIN, GPIO.RISING, timeout=1000, bouncetime=10)
-            voltage = adc.adc_to_voltage(adc.read_adc())
+            voltage = adc.adc_to_voltage(adc.read_adc(CHANNEL))
             if (BUTTON_STATE == BUTTON_0_PIN):
                 break
 
         # when the specs are satified, confirm the voltage when light is shining on the photosensor
-        light_voltage = adc.adc_to_voltage(adc.read_adc())
+        light_voltage = adc.adc_to_voltage(adc.read_adc(CHANNEL))
 
         # advance past calibration if the voltage difference for the states is more than 1.0V
         if (dark_voltage - light_voltage >= 1.00):
@@ -73,7 +74,7 @@ try:
     PWM = pwm.HW_PWM(2000)
 
     while True:
-        curr_voltage = adc.adc_to_voltage(adc.read_adc()) - offset
+        curr_voltage = adc.adc_to_voltage(adc.read_adc(CHANNEL)) - offset
         # boundary check to make sure that the voltage is within the previously defined ranges we have set
         if (curr_voltage < offset_light_voltage):
             curr_voltage = offset_light_voltage
