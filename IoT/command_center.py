@@ -12,6 +12,8 @@ def on_connect(client, userdata, flags, rc):
 # this callback runs whenever a message is received
 def on_message(client, userdata, msg):
     data = json.loads(msg.payload.decode())
+    # TO DO -> CHANGE THIS BELOW BASED ON DATA TRANSFERED
+    # TO DO -> MAKE THE STUFF INSIDE DATA BASED ON THE STUFF FROM THE OTHER PUBLISHER'S PAYLOAD
     rpm_publisher_name = data["rpm_publisher_name"]
     fan_rpm_value = data["fan_rpm_value"]
     f = open("rpm_value_file", "a")
@@ -25,8 +27,10 @@ def on_message(client, userdata, msg):
 # based on the command line arguments
 numArgs = len(sys.argv)
 my_name = sys.argv[1]
+# TO DO -> CHANGE THE TOPIC STRING BASED ON THE TOPIC NAME THE OTHER IS SUBBED TO
 pub_topic_name = my_name + '/command_center/desired_speed'
 partner_name = sys.argv[2]
+# TO DO -> CHANGE THE TOPIC STRING BASED ON THE TOPIC NAME THE OTHER IS PUBLISHING TO
 sub_topic_name = partner_name + '/mqtt_fan/fan_rpm_value'
 
 # Initialize MQTT and connects to the broker
@@ -46,6 +50,9 @@ try:
             print('ERROR: Desired speed above 100.0')
         else:
             command_center_payload = {'speed_publisher_name': my_name, 'desired_speed': desired_speed}
+            # TO DO -> CALL A PUBLISH WHEN YOU WANT TO PUBLISH, CAN MAKE INTO A FUNCTION
+            # SUBSCRIBER SHOULD HAVE THE DATA FROM PUBLISHER'S PAYLOAD IN ON MESSAGE
+            # KEYS IN THIS PAYLOAD MUST MATCH WHAT THE SUBSCRIBER READS WITH data["..."]
             client.publish(pub_topic_name, payload=json.dumps(command_center_payload), qos=0, retain=False)
         time.sleep(1)
 
