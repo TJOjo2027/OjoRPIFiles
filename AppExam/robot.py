@@ -17,27 +17,27 @@ def on_connect(client, userdata, flags, rc):
 
 global button_pressed
 button_pressed = False
-global heading
-heading = -13
+global direction_value
+direction_value = -13
 
 # this callback runs whenever a message is received
 def on_message(client, userdata, msg):
-    global button_pressed, heading
+    global button_pressed, direction_value
     data = json.loads(msg.payload.decode())
     # TO DO -> CHANGE THIS BELOW BASED ON DATA TRANSFERED
     # TO DO -> MAKE THE STUFF INSIDE DATA BASED ON THE STUFF FROM THE OTHER PUBLISHER'S PAYLOAD
     button_pressed = data["button_pressed"]
-    heading = data["heading"]
+    direction_value = data["direction_value"]
 
 # Read command line arguments and set the publish and subscribe topic names
 # based on the command line arguments
 numArgs = len(sys.argv)
 my_name = sys.argv[1]
 # TO DO -> CHANGE THE TOPIC STRING BASED ON THE TOPIC NAME THE OTHER IS SUBBED TO
-pub_topic_name = my_name + '/robot/positioning_state'
+pub_topic_name = my_name + '/robot/position_update'
 partner_name = sys.argv[2]
 # TO DO -> CHANGE THE TOPIC STRING BASED ON THE TOPIC NAME THE OTHER IS PUBLISHING TO
-sub_topic_name = partner_name + '/remote_control/moving_state'
+sub_topic_name = partner_name + '/remote_control/remote_control_update'
 
 # Initialize MQTT and connects to the broker
 client = mqtt.Client()
@@ -46,22 +46,24 @@ client.on_message = on_message
 client.connect("broker.emqx.io", 1883, 60)
 client.loop_start()
 
-global x
-x = 0.0
-global y
-y = 0.0
+global x_position
+x_position = 0.0
+global y_position
+y_position = 0.0
 global heading_deg
 heading_deg = 0.0
 
 def heading_degree():
     global heading_deg
-    heading_deg = 135 - (10 * abs(-13 - heading))
+    heading_deg = 135 - (10 * abs(-13 - direction_value))
+    if (heading_deg < 0):
+        heading_deg += 360
 
 def calculate_pos():
-    global x, y
+    global x_position, y_position, heading_deg
     if button_pressed:
-        x += 0.05 * math.cos(math.radians(heading))
-        y += 0.05 * math.sin(math.radians(heading))
+        x_position += 0.05 * math.cos(math.radians(heading_deg))
+        y_position += 0.05 * math.sin(math.radians(heading_deg))
 
 LED_0_PIN = 18
 GPIO.setmode(GPIO.BOARD)
@@ -77,16 +79,15 @@ try:
             GPIO.output(LED_0_PIN, GPIO.LOW)
             
         if (button_pressed == True):
-            calculate_pos()
             heading_degree()
+            calculate_pos()
             # send to the remote control if the robot is moving 
-            robot_payload = {'x': x, 'y': y, 'heading': heading_deg}
+            robot_payload = {'x_position': x_position, 'y_position': y_position, 'heading': heading_deg}
             client.publish(pub_topic_name, payload=json.dumps(robot_payload), qos=0, retain=False)
-            time.sleep(0.1)
-
-
+        time.sleep(0.1)
 except KeyboardInterrupt:
     print('Got Keyboard Interrupt. Cleaning up and exiting')
+    GPIO.output(LED_0_PIN, GPIO.LOW)
     GPIO.cleanup()
     adc.cleanup()
     sys.exit()
