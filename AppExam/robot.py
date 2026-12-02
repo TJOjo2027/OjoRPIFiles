@@ -28,7 +28,6 @@ def on_message(client, userdata, msg):
     # TO DO -> MAKE THE STUFF INSIDE DATA BASED ON THE STUFF FROM THE OTHER PUBLISHER'S PAYLOAD
     button_pressed = data["button_pressed"]
     heading = data["heading"]
-    print(f"{button_pressed} requested a heading of {heading}")
 
 # Read command line arguments and set the publish and subscribe topic names
 # based on the command line arguments
@@ -61,30 +60,33 @@ def heading_degree():
 def calculate_pos():
     global x, y
     if button_pressed:
-        x += 0.5 * math.cos(math.radians(heading))
-        y += 0.5 * math.sin(math.radians(heading))
+        x += 0.05 * math.cos(math.radians(heading))
+        y += 0.05 * math.sin(math.radians(heading))
 
+LED_0_PIN = 18
+GPIO.setmode(GPIO.BOARD)
+GPIO.setup(LED_0_PIN, GPIO.OUT)
 
 try:
     time.sleep(2)
     while True:
-        calculate_pos()
-        heading_degree()
         # read the light sensor
-        print(adc.adc_to_voltage(adc.read_adc(0)))
         if (adc.adc_to_voltage(adc.read_adc(0)) > 1.65):
-            light_status = True
+            GPIO.output(LED_0_PIN, GPIO.HIGH)
         else:
-            light_status = False
-        print(f"Robot is at position ({x}, {y}) with heading {heading_deg} and light status {light_status}")
-        robot_payload = {'x': x, 'y': y, 'heading': heading_deg, 'light_status': light_status}
-        # TO DO -> CALL A PUBLISH WHEN YOU WANT TO PUBLISH, CAN MAKE INTO A FUNCTION
-        # SUBSCRIBER SHOULD HAVE THE DATA FROM PUBLISHER'S PAYLOAD IN ON MESSAGE
-        # KEYS IN THIS PAYLOAD MUST MATCH WHAT THE SUBSCRIBER READS WITH data["..."]
-        client.publish(pub_topic_name, payload=json.dumps(robot_payload), qos=0, retain=False)
-        time.sleep(1)
+            GPIO.output(LED_0_PIN, GPIO.LOW)
+            
+        if (button_pressed == True):
+            calculate_pos()
+            heading_degree()
+            # send to the remote control if the robot is moving 
+            robot_payload = {'x': x, 'y': y, 'heading': heading_deg}
+            client.publish(pub_topic_name, payload=json.dumps(robot_payload), qos=0, retain=False)
+            time.sleep(0.1)
 
 
 except KeyboardInterrupt:
     print('Got Keyboard Interrupt. Cleaning up and exiting')
+    GPIO.cleanup()
+    adc.cleanup()
     sys.exit()

@@ -24,11 +24,7 @@ def on_message(client, userdata, msg):
     x = data["x"]
     y = data["y"]
     heading = data["heading"]
-    light_status = data["light_status"]
-    if light_status is True:
-        GPIO.output(LED_0_PIN, GPIO.HIGH)
-    else:
-        GPIO.output(LED_0_PIN, GPIO.LOW)
+    print(f"{x} {y} {heading}")
 
 # Read command line arguments and set the publish and subscribe topic names
 # based on the command line arguments
@@ -52,11 +48,10 @@ def potentiometer_heading():
     return -13 + int(adc_reading / 152)
 
 BUTTON_0_PIN = 16
-LED_0_PIN = 18
 GPIO.setmode(GPIO.BOARD)
 GPIO.setup(BUTTON_0_PIN, GPIO.IN, pull_up_down=GPIO.PUD_OFF)
-GPIO.setup(LED_0_PIN, GPIO.OUT)
 past_heading = 0
+past_button_pressed = GPIO.LOW
 
 global current_heading
 current_heading = potentiometer_heading()
@@ -64,34 +59,26 @@ current_heading = potentiometer_heading()
 global button_pressed
 button_pressed = GPIO.input(BUTTON_0_PIN)
 
-def rising_edge_callback(BUTTON_0_PIN):
-    button_pressed = GPIO.input(BUTTON_0_PIN)
-    current_heading = potentiometer_heading()
-    remote_payload = {'button_pressed': button_pressed, 'heading': current_heading}
-    print("pressed")
-    client.publish(pub_topic_name, payload=json.dumps(remote_payload), qos=0, retain=False)
-
-GPIO.add_event_detect(BUTTON_0_PIN, GPIO.RISING, callback=rising_edge_callback, bouncetime=10)
-past_button_pressed = GPIO.LOW
 try:
-    time.sleep(2)
     while True:
         current_heading = potentiometer_heading()
         curr_button_pressed = GPIO.input(BUTTON_0_PIN)
-        past_heading = current_heading
-        print(f"Current heading: {current_heading}, old : {past_heading}")
-        if (button_pressed == True and past_heading != current_heading):
+        # gather cases for publishing
+
+        # for when the button read a rising edge
+        rising_edge_case = curr_button_pressed is GPIO.HIGH and past_button_pressed is GPIO.LOW
+        # for when the button read a falling edge
+        falling_edge_case = curr_button_pressed is GPIO.LOW and past_button_pressed is GPIO.HIGH
+        # for when the button is pressed and the pot is changing
+        pressed_and_changing = curr_button_pressed is GPIO.HIGH and current_heading is not past_button_pressed
+        if (rising_edge_case or falling_edge_case or pressed_and_changing):
             remote_payload = {'button_pressed': curr_button_pressed, 'heading': current_heading}
-            print("heading changed")
             client.publish(pub_topic_name, payload=json.dumps(remote_payload), qos=0, retain=False)
-        if (past_button_pressed == GPIO.HIGH and curr_button_pressed == GPIO.LOW):
-            remote_payload = {'button_pressed': curr_button_pressed, 'heading': current_heading}
-            print("button state changed")
-            client.publish(pub_topic_name, payload=json.dumps(remote_payload), qos=0, retain=False) 
-        time.sleep(1)
-        past_heading = current_heading  
+        time.sleep(0.1)
+        past_heading = current_heading
         past_button_pressed = curr_button_pressed
 except KeyboardInterrupt:
     print('Got Keyboard Interrupt. Cleaning up and exiting')
     GPIO.cleanup()
+    adc.cleanup()
     sys.exit()
